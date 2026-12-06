@@ -13,6 +13,7 @@ from PyQt6.QtWidgets import (
     QListWidgetItem,
     QPushButton,
     QSpinBox,
+    QStyle,
     QVBoxLayout,
     QWidget,
 )
@@ -197,7 +198,22 @@ class GlobalSettingsWidget(QWidget):
         df.addRow("Délka (200-3000 ms):", self.devDurationSpin)
         df.addRow("PIN:", self.devPinEdit)
         layout.addWidget(devBox)
+        self._apply_uniform_min_height()
         layout.addStretch()
+
+    def _apply_uniform_min_height(self) -> None:
+        fm = self.fontMetrics()
+        pad = self.style().pixelMetric(QStyle.PixelMetric.PM_ComboBoxFrameWidth)
+        height = fm.height() + 2 * pad + 4
+        for w in (
+            self.speechRateSpin,
+            self.speechVolumeSpin,
+            self.ttsEngineEdit,
+            self.ttsVoiceNameEdit,
+            self.ttsVoiceLocaleCombo,
+            self.resultDisplayModeCombo,
+        ):
+            w.setMinimumHeight(height)
 
     def _move_up(self, lst: QListWidget) -> None:
         r = lst.currentRow()
