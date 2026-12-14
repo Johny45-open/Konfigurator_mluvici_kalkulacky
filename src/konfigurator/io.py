@@ -19,8 +19,17 @@ def load_raw(path: str | pathlib.Path) -> dict:
     return data
 
 
+def migrate_legacy_v3(raw: dict) -> dict:
+    if raw.get("schemaVersion") == 3:
+        gs = raw.get("globalSettings")
+        if isinstance(gs, dict) and "showIntermediateStepsAutomatically" not in gs:
+            gs["showIntermediateStepsAutomatically"] = False
+    return raw
+
+
 def load_config(path: str | pathlib.Path) -> tuple[models.ConfigFile, ValidationResult]:
     raw = load_raw(path)
+    migrate_legacy_v3(raw)
     vr = validate_contract(raw)
     if not vr.ok:
         raise ValueError(f"Validace selhala: {[e.message for e in vr.errors]}")

@@ -170,6 +170,7 @@
         "ttsVoiceName",
         "resultDisplayMode",
         "announceFractionAvailability",
+        "showIntermediateStepsAutomatically",
         "isDegreeMode",
         "defaultMode",
         "statsSummaryOrder",
@@ -231,6 +232,9 @@
           "enum": ["segment", "text", "auto"]
         },
         "announceFractionAvailability": {
+          "type": "boolean"
+        },
+        "showIntermediateStepsAutomatically": {
           "type": "boolean"
         },
         "resultNotationPreference": {

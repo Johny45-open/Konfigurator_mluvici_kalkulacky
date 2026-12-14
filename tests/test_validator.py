@@ -184,3 +184,44 @@ def test_v3_moves_voice_and_screen_reader_to_globals():
     vr = validate_contract(migrated)
     assert not vr.ok
     assert any(e.code == "profileGlobalSetting" for e in vr.errors)
+
+
+def _migrated_v3():
+    from konfigurator.models import ConfigFile
+
+    data = load_valid()
+    return ConfigFile.from_dict(data).to_dict(include_metadata=False)
+
+
+def test_show_intermediate_steps_must_be_boolean():
+    for value in (True, False):
+        data = _migrated_v3()
+        assert data["globalSettings"]["showIntermediateStepsAutomatically"] is False
+        data["globalSettings"]["showIntermediateStepsAutomatically"] = value
+        vr = validate_contract(data)
+        assert vr.ok, f"errors: {[e.message for e in vr.errors]}"
+        assert not any("showIntermediateStepsAutomatically" in w.path for w in vr.warnings)
+
+    for bad in (None, "false", 0, 1):
+        data = _migrated_v3()
+        data["globalSettings"]["showIntermediateStepsAutomatically"] = bad
+        vr = validate_contract(data)
+        assert not vr.ok, f"should reject {bad!r}"
+        assert any("showIntermediateStepsAutomatically" in e.path for e in vr.errors)
+
+
+def test_show_intermediate_steps_missing_fails_v3_validation():
+    data = _migrated_v3()
+    del data["globalSettings"]["showIntermediateStepsAutomatically"]
+    vr = validate_contract(data)
+    assert not vr.ok
+    assert any("showIntermediateStepsAutomatically" in e.message for e in vr.errors)
+
+
+def test_show_intermediate_steps_not_allowed_in_profile_settings():
+    data = _migrated_v3()
+    data["profiles"][0]["settings"]["showIntermediateStepsAutomatically"] = True
+    vr = validate_contract(data)
+    assert not vr.ok
+    assert any(e.code == "profileGlobalSetting" for e in vr.errors)
+    assert any("showIntermediateStepsAutomatically" in e.path for e in vr.errors)

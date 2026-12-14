@@ -1,4 +1,7 @@
+import json
 import os
+import pathlib
+import tempfile
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -81,3 +84,83 @@ def test_speech_output_accessible_names_preserved():
     assert widget.resultDisplayModeCombo.accessibleName() == "Způsob zobrazení výsledku"
     widget.close()
     app.processEvents()
+
+
+def test_show_intermediate_steps_default_is_false():
+    assert GlobalSettings().showIntermediateStepsAutomatically is False
+    assert GlobalSettings().to_dict()["showIntermediateStepsAutomatically"] is False
+
+
+def test_show_intermediate_steps_true_and_false_survive_export_and_reload():
+    for value in (True, False):
+        cfg = ConfigFile(globalSettings=GlobalSettings(showIntermediateStepsAutomatically=value))
+        exported = cfg.to_dict()
+        assert exported["globalSettings"]["showIntermediateStepsAutomatically"] is value
+        assert json.loads(json.dumps(exported))["globalSettings"]["showIntermediateStepsAutomatically"] is value
+        reloaded = ConfigFile.from_dict(exported)
+        assert reloaded.globalSettings.showIntermediateStepsAutomatically is value
+
+
+def test_show_intermediate_steps_missing_in_dict_defaults_to_false():
+    data = GlobalSettings(showIntermediateStepsAutomatically=True).to_dict()
+    del data["showIntermediateStepsAutomatically"]
+    assert GlobalSettings.from_dict(data).showIntermediateStepsAutomatically is False
+
+
+def test_show_intermediate_steps_checkbox_loads_and_collects():
+    app = QApplication.instance() or QApplication([])
+    for value in (True, False):
+        widget = GlobalSettingsWidget(GlobalSettings(showIntermediateStepsAutomatically=value))
+        assert widget.showIntermediateStepsCheck.isChecked() == value
+        assert widget.collect().showIntermediateStepsAutomatically is value
+        widget.showIntermediateStepsCheck.setChecked(not value)
+        assert widget.collect().showIntermediateStepsAutomatically is (not value)
+        reopened = GlobalSettingsWidget(widget.collect())
+        assert reopened.showIntermediateStepsCheck.isChecked() == (not value)
+        reopened.close()
+        widget.close()
+        app.processEvents()
+
+
+def test_show_intermediate_steps_checkbox_accessible_name():
+    app = QApplication.instance() or QApplication([])
+    widget = GlobalSettingsWidget(GlobalSettings())
+    assert widget.showIntermediateStepsCheck.text() == "Automatické mezivýsledky"
+    assert widget.showIntermediateStepsCheck.accessibleName() == "Automatické mezivýsledky"
+    assert widget.showIntermediateStepsCheck.isChecked() is False
+    matches = [c for c in widget.findChildren(QCheckBox) if c.accessibleName() == "Automatické mezivýsledky"]
+    assert len(matches) == 1
+    widget.close()
+    app.processEvents()
+
+
+def test_load_worker_migrates_legacy_v3_without_show_intermediate_steps():
+    from konfigurator.models import AccessibilityProfile, AccessibilitySettings
+    from konfigurator.workers import LoadWorker
+
+    app = QApplication.instance() or QApplication([])
+    raw = ConfigFile(
+        profiles=[
+            AccessibilityProfile(
+                id="standard",
+                name="Standard",
+                isBuiltIn=True,
+                settings=AccessibilitySettings(),
+            )
+        ]
+    ).to_dict(include_metadata=True)
+    del raw["globalSettings"]["showIntermediateStepsAutomatically"]
+    with tempfile.TemporaryDirectory() as d:
+        path = pathlib.Path(d) / "legacy_v3.json"
+        path.write_text(json.dumps(raw), encoding="utf-8")
+        loaded = []
+        errors = []
+        worker = LoadWorker(str(path))
+        worker.finished_ok.connect(lambda cfg, vr: loaded.append(cfg))
+        worker.finished_warn.connect(lambda cfg, vr: loaded.append(cfg))
+        worker.error.connect(errors.append)
+        worker.run()
+        app.processEvents()
+        assert errors == []
+        assert len(loaded) == 1
+        assert loaded[0].globalSettings.showIntermediateStepsAutomatically is False

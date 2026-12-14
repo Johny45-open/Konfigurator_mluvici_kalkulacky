@@ -109,6 +109,8 @@ class GlobalSettingsWidget(QWidget):
             self.resultDisplayModeCombo.addItem(RESULT_DISPLAY_MODE_LABELS[value], value)
         self.announceFractionCheck = QCheckBox("Oznamovat dostupný zlomek")
         self.announceFractionCheck.setAccessibleName("Oznamovat dostupný zlomek")
+        self.showIntermediateStepsCheck = QCheckBox("Automatické mezivýsledky")
+        self.showIntermediateStepsCheck.setAccessibleName("Automatické mezivýsledky")
         sf.addRow("Režim čtečky:", self.screenReaderCombo)
         sf.addRow(self.ttsEnabledCheck)
         sf.addRow("Rychlost (0.1-1.0):", self.speechRateSpin)
@@ -118,6 +120,7 @@ class GlobalSettingsWidget(QWidget):
         sf.addRow("Hlas - locale:", self.ttsVoiceLocaleCombo)
         sf.addRow("Zobrazení výsledku:", self.resultDisplayModeCombo)
         sf.addRow(self.announceFractionCheck)
+        sf.addRow(self.showIntermediateStepsCheck)
         layout.addWidget(speechBox)
 
         # Statistické pořadí — zobrazení jako list s šipkami
@@ -243,6 +246,7 @@ class GlobalSettingsWidget(QWidget):
         self.ttsVoiceLocaleCombo.setCurrentText(gs.ttsVoice.locale if gs.ttsVoice else "")
         _set_combo_by_data(self.resultDisplayModeCombo, gs.resultDisplayMode)
         self.announceFractionCheck.setChecked(gs.announceFractionAvailability)
+        self.showIntermediateStepsCheck.setChecked(gs.showIntermediateStepsAutomatically)
         self.summaryList.clear()
         for s in gs.statsSummaryOrder:
             it = QListWidgetItem(SUMMARY_SECTION_LABELS.get(s, s))
@@ -282,6 +286,7 @@ class GlobalSettingsWidget(QWidget):
             ttsVoiceName=voice_name or None,
             resultDisplayMode=self.resultDisplayModeCombo.currentData(),
             announceFractionAvailability=self.announceFractionCheck.isChecked(),
+            showIntermediateStepsAutomatically=self.showIntermediateStepsCheck.isChecked(),
             resultNotationPreference=self._gs.resultNotationPreference,
             historyExactFormat=self._gs.historyExactFormat,
             statsDisplayConfig=self._gs.statsDisplayConfig,

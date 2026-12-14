@@ -259,6 +259,7 @@ class GlobalSettings:
     ttsVoiceName: Optional[str] = None
     resultDisplayMode: str = "segment"
     announceFractionAvailability: bool = True
+    showIntermediateStepsAutomatically: bool = False
     resultNotationPreference: str = "decimal"
     historyExactFormat: str = "numeric"
     statsDisplayConfig: Optional[dict] = None
@@ -285,6 +286,7 @@ class GlobalSettings:
             "ttsVoiceName": self.ttsVoiceName,
             "resultDisplayMode": self.resultDisplayMode,
             "announceFractionAvailability": self.announceFractionAvailability,
+            "showIntermediateStepsAutomatically": self.showIntermediateStepsAutomatically,
             "resultNotationPreference": self.resultNotationPreference,
             "historyExactFormat": self.historyExactFormat,
             "isDegreeMode": self.isDegreeMode,
@@ -323,6 +325,7 @@ class GlobalSettings:
             ttsVoiceName=d.get("ttsVoiceName"),
             resultDisplayMode=str(d.get("resultDisplayMode", "segment")),
             announceFractionAvailability=bool(d.get("announceFractionAvailability", True)),
+            showIntermediateStepsAutomatically=d.get("showIntermediateStepsAutomatically", False),
             resultNotationPreference=str(d.get("resultNotationPreference", "decimal")),
             historyExactFormat=str(d.get("historyExactFormat", "numeric")),
             statsDisplayConfig=copy.deepcopy(d.get("statsDisplayConfig")),

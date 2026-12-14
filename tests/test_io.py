@@ -1,3 +1,4 @@
+import copy
 import json
 import pathlib
 import tempfile
@@ -148,3 +149,63 @@ def test_unknown_keys_roundtrip_ignored():
         assert "unknownRoot" not in reloaded
     finally:
         pathlib.Path(path).unlink(missing_ok=True)
+
+
+def _v3_raw(show_intermediate_steps_automatically=False):
+    cfg = models.ConfigFile(
+        profiles=[
+            models.AccessibilityProfile(
+                id="standard",
+                name="Standardní",
+                isBuiltIn=True,
+                settings=models.AccessibilitySettings.defaults_standard(),
+            )
+        ],
+        globalSettings=models.GlobalSettings(
+            showIntermediateStepsAutomatically=show_intermediate_steps_automatically
+        ),
+    )
+    return cfg.to_dict(include_metadata=True)
+
+
+def test_legacy_v3_missing_show_intermediate_steps_is_filled_on_load():
+    raw = _v3_raw()
+    del raw["globalSettings"]["showIntermediateStepsAutomatically"]
+    with tempfile.TemporaryDirectory() as d:
+        path = pathlib.Path(d) / "legacy_v3.json"
+        path.write_text(json.dumps(raw), encoding="utf-8")
+        cfg, vr = load_config(path)
+        assert vr.ok
+        assert cfg.globalSettings.showIntermediateStepsAutomatically is False
+        out = pathlib.Path(d) / "resaved.json"
+        save_config(cfg, out)
+        reloaded_raw = json.loads(out.read_text(encoding="utf-8"))
+        assert reloaded_raw["globalSettings"]["showIntermediateStepsAutomatically"] is False
+
+
+def test_show_intermediate_steps_true_and_false_roundtrip_through_file():
+    for value in (True, False):
+        cfg = models.ConfigFile.from_dict(_v3_raw(value))
+        assert cfg.globalSettings.showIntermediateStepsAutomatically is value
+        with tempfile.TemporaryDirectory() as d:
+            path = pathlib.Path(d) / "config.json"
+            save_config(cfg, path)
+            raw = json.loads(path.read_text(encoding="utf-8"))
+            assert raw["globalSettings"]["showIntermediateStepsAutomatically"] is value
+            reloaded, vr = load_config(path)
+            assert vr.ok
+            assert reloaded.globalSettings.showIntermediateStepsAutomatically is value
+
+
+def test_invalid_show_intermediate_steps_values_are_rejected_on_load():
+    for bad in (None, "false", 0):
+        raw = copy.deepcopy(_v3_raw())
+        raw["globalSettings"]["showIntermediateStepsAutomatically"] = bad
+        with tempfile.TemporaryDirectory() as d:
+            path = pathlib.Path(d) / "invalid.json"
+            path.write_text(json.dumps(raw), encoding="utf-8")
+            try:
+                load_config(path)
+                assert False, f"should reject {bad!r}"
+            except ValueError:
+                pass

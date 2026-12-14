@@ -140,6 +140,7 @@ def validate_contract(data: Any) -> ValidationResult:
                     "ttsVoiceName",
                     "resultDisplayMode",
                     "announceFractionAvailability",
+                    "showIntermediateStepsAutomatically",
                 ):
                     if key in settings:
                         result.errors.append(ValidationIssue(

@@ -6,7 +6,7 @@ import pathlib
 from PyQt6.QtCore import QThread, pyqtSignal
 
 from . import models
-from .io import load_raw, save_config
+from .io import load_raw, migrate_legacy_v3, save_config
 from .validator import ValidationResult, validate_contract
 
 
@@ -22,6 +22,7 @@ class LoadWorker(QThread):
     def run(self) -> None:
         try:
             raw = load_raw(self.path)
+            migrate_legacy_v3(raw)
             vr = validate_contract(raw)
             if not vr.ok:
                 self.error.emit("; ".join(f"{e.path}: {e.message}" for e in vr.errors))

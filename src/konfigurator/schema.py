@@ -39,7 +39,7 @@ KNOWN_SETTINGS_KEYS = {
 KNOWN_GLOBAL_KEYS = {
     "themeMode", "screenReaderMode", "ttsEnabled", "speechRate", "speechVolume",
     "ttsEngine", "ttsVoice", "ttsVoiceName", "resultDisplayMode",
-    "announceFractionAvailability", "resultNotationPreference",
+    "announceFractionAvailability", "showIntermediateStepsAutomatically", "resultNotationPreference",
     "historyExactFormat", "statsDisplayConfig", "isDegreeMode", "defaultMode",
     "statsSummaryOrder", "statsComputedOrder", "currency", "devMode",
 }
